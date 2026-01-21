@@ -17,11 +17,8 @@ function Navbar({ onSearch }) {
         const query = searchTerm.trim();
         if (!query) return;
 
-        // Navigate to home if we aren't there, then perform search
         if (location.pathname !== "/") {
             navigate("/");
-            // We use a slightly longer delay to ensure the Home component 
-            // is fully mounted and ready to receive the 'onSearch' results
             setTimeout(() => performSearch(query), 150);
         } else {
             performSearch(query);
@@ -30,21 +27,16 @@ function Navbar({ onSearch }) {
 
     const performSearch = async (query) => {
         try {
-            // We pass the query directly to ensure we're using the latest value
             const response = await api.get(`/api/books/search/?q=${encodeURIComponent(query)}`);
-            
             if (onSearch) {
                 onSearch(response.data); 
             }
         } catch (err) {
             console.error("Search failed:", err);
-            
-            // Handle 401 Specifically (Session Expired)
             if (err.response?.status === 401) {
                 alert("Your session has expired. Please log in again.");
                 handleLogout();
             }
-
             if (onSearch) onSearch([]);
         }
     };
@@ -56,27 +48,27 @@ function Navbar({ onSearch }) {
     };
 
     return (
-        <nav className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-3">
-            <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <nav className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 py-3">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
                 
                 {/* Logo Section */}
-                <Link to="/" className="flex items-center gap-2 group">
+                <Link to="/" className="flex items-center gap-2 group shrink-0">
                     <div className="bg-blue-600 p-2 rounded-lg group-hover:bg-blue-700 transition-colors">
-                        <BookOpen className="text-white" size={24} />
+                        <BookOpen className="text-white" size={20} md={24} />
                     </div>
-                    <span className="text-xl font-bold tracking-tight text-slate-800">
+                    <span className="text-lg md:text-xl font-bold tracking-tight text-slate-800 hidden xs:block">
                         Library<span className="text-blue-600">Os</span>
                     </span>
                 </Link>
 
-                {/* Search Bar */}
-                <div className="hidden md:flex flex-1 max-w-md mx-8">
+                {/* Search Bar - FIXED: Removed 'hidden' on mobile */}
+                <div className="flex flex-1 max-w-md mx-2 md:mx-8">
                     <form onSubmit={handleSearchSubmit} className="relative w-full">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} md={18} />
                         <input 
                             type="text" 
-                            placeholder="Search for tech books (e.g. React, Python)..." 
-                            className="w-full bg-slate-100 border-none rounded-full py-2 pl-10 pr-4 focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all"
+                            placeholder="Search books..." 
+                            className="w-full bg-slate-100 border-none rounded-full py-2 pl-9 pr-4 focus:ring-2 focus:ring-blue-500 outline-none text-xs md:text-sm transition-all"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -85,7 +77,7 @@ function Navbar({ onSearch }) {
                 </div>
 
                 {/* Navigation & Profile */}
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 md:gap-4 shrink-0">
                     <div className="hidden md:flex items-center gap-6 mr-2">
                         <Link to="/" className="text-slate-600 hover:text-blue-600 font-medium transition-colors flex items-center gap-1">
                             <BookOpen size={18} />
@@ -104,13 +96,12 @@ function Navbar({ onSearch }) {
                     <div className="relative">
                         <button 
                             onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className="flex items-center gap-2 p-1 pr-3 hover:bg-slate-100 rounded-full transition-all border border-transparent hover:border-slate-200"
+                            className="flex items-center gap-2 p-1 hover:bg-slate-100 rounded-full transition-all"
                         >
                             <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-sm overflow-hidden">
                                 {userInitial}
                             </div>
-                            <span className="hidden sm:inline text-sm font-semibold text-slate-700">{firstName}</span>
-                            <ChevronDown size={14} className={`text-slate-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+                            <ChevronDown size={14} className={`text-slate-400 transition-transform hidden sm:block ${dropdownOpen ? 'rotate-180' : ''}`} />
                         </button>
 
                         {dropdownOpen && (
@@ -119,6 +110,7 @@ function Navbar({ onSearch }) {
                                 <div className="absolute right-0 mt-2 w-52 bg-white border border-slate-100 rounded-2xl shadow-xl py-2 z-20 animate-in fade-in zoom-in duration-200">
                                     <div className="px-4 py-2 border-b border-slate-50 mb-1">
                                         <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Account</p>
+                                        <p className="text-xs text-slate-500 truncate">{firstName}</p>
                                     </div>
                                     
                                     <Link 
