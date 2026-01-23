@@ -1,4 +1,5 @@
 import { useState } from "react";
+import axios from "axios"; // 1. Use clean axios for Auth
 import api from "../api";
 import { useNavigate } from "react-router-dom";
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "../constants";
@@ -16,11 +17,13 @@ function Form({ route, method }) {
     const isRegister = method === "register";
     const title = isRegister ? "Create Account" : "Welcome Back";
 
-    const handleSubmit = async (e) => {
-        setLoading(true);
-        e.preventDefault();
+    // 2. Base URL for Render
+    const BASE_URL = "https://libraryos-3b18.onrender.com";
 
-        // Construct the data object to send to Django
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+
         const data = { username, password };
         if (isRegister) {
             data.first_name = firstName;
@@ -29,29 +32,33 @@ function Form({ route, method }) {
         }
 
         try {
-            const res = await api.post(route, data);
+            const BASE_URL = window.location.hostname === "localhost" 
+                ? "http://127.0.0.1:8000" 
+                : "https://libraryos-3b18.onrender.com";
+            // 3. We use axios.post instead of api.post to avoid the "Expired Token" interceptor
+            const res = await axios.post(`${BASE_URL}${route}`, data);
             
             if (method === "login") {
-                // 1. Store the JWT Tokens for authentication
                 localStorage.setItem(ACCESS_TOKEN, res.data.access);
                 localStorage.setItem(REFRESH_TOKEN, res.data.refresh);
                 
-                // 2. STORE USER DETAILS (This fixes the "User" name issue)
-                // We save these so the Navbar and Profile page can access them instantly
-                localStorage.setItem("first_name", res.data.first_name || "User");
+                // Store user details for UI
+                localStorage.setItem("first_name", res.data.first_name || username);
                 localStorage.setItem("last_name", res.data.last_name || "");
                 localStorage.setItem("email", res.data.email || "");
                 
-                // 3. Navigate home and reload to refresh Navbar state
                 navigate("/");
                 window.location.reload(); 
             } else {
-                // If registration is successful, send them to login
+                alert("Registration successful! Please login.");
                 navigate("/login");
             }
         } catch (error) {
             console.error("Authentication error:", error);
-            alert(error.response?.data?.detail || "Something went wrong. Please check your details.");
+            // Handling the specific Render "Wake up" or Validation errors
+            const errorMessage = error.response?.data?.detail || 
+                                 (error.code === "ERR_NETWORK" ? "Server is waking up. Please try again in 30 seconds." : "Something went wrong.");
+            alert(errorMessage);
         } finally {
             setLoading(false);
         }
